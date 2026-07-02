@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: database_container
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: ai_expense_tracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    restart: always
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: backend_container
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgrespassword@db:5432/ai_expense_tracker
+      - SECRET_KEY=PRODUCTION_READY_SUPER_SECRET_KEY_12345
+      - ENV=production
+      - DEBUG=False
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    volumes:
+      - uploads_data:/app/uploads
+    restart: always
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    container_name: admin_container
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  postgres_data:
+  uploads_data:
